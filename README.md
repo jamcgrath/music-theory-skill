@@ -24,10 +24,10 @@ music-composer/                 <- the skill (this folder is what gets installed
 │   ├── mc.py                   CLI (stdlib only, Python 3.9+)
 │   ├── theory_core.py          spelling, identification, voicing search, analysis
 │   ├── midi_io.py              Standard MIDI File read/write
-│   └── tests/test_theory.py    44 unit tests
+│   └── tests/test_theory.py    52 unit tests
 └── evals/
     ├── evals.json              14 behaviour scenarios with graded assertions
-    └── check_toolchain.py      38 executable checks behind those scenarios
+    └── check_toolchain.py      39 executable checks behind those scenarios
 ```
 
 ## Install
@@ -111,8 +111,8 @@ Safety: the skill never overwrites or edits existing clips without your explicit
 
 ## Testing and evaluation
 
-- `scripts/tests/test_theory.py` — 44 unit tests: note/octave conventions, spelling and enharmonics, chord-symbol aliases, identity rules (e.g. no natural 11 in C13), identification and ambiguity, every voicing of 8 progressions × 6 styles validates and respects register/low-interval limits, voice leading beats naive block chords, top-line pinning, analysis (secondary dominants, tritone subs, borrowed chords, key guess), MIDI round trip, MCP JSON shapes, CLI exit codes, plus regressions for pushed chords, notes held across chord changes, MCP reply wrappers, 11th-chord voicings, #9 placement, user-supplied basslines, per-bar rhythm patterns, maj7 voicings that keep the root off the 7th, chord-aware note spelling in `identify`, cadence-weighted key guessing, and non-chord-tone labels.
-- `evals/check_toolchain.py` — 38 checks mapped to the 10 required scenarios (progression generation, Rhodes voicings, bassline harmonisation, identification, three reharmonisations under a melody constraint, plain-language explanation inputs, melody validation, MIDI output, ambiguity, no-MCP delivery).
+- `scripts/tests/test_theory.py` — 52 unit tests: note/octave conventions, spelling and enharmonics, chord-symbol aliases, identity rules (e.g. no natural 11 in C13), identification and ambiguity, every voicing of 8 progressions × 6 styles validates and respects register/low-interval limits, voice leading beats naive block chords, top-line pinning, analysis (secondary dominants, tritone subs, borrowed chords, key guess), MIDI round trip, MCP JSON shapes, CLI exit codes, plus regressions for pushed chords, notes held across chord changes, MCP reply wrappers, 11th-chord voicings, #9 placement, user-supplied basslines, per-bar rhythm patterns, maj7 voicings that keep the root off the 7th, chord-aware note spelling in `identify`, cadence-weighted key guessing, non-chord-tone labels, offbeat stabs not misread as pushes, slash chords over a bass outside the chord, scale spelling in sharp keys, multi-part files needing `--track`, parser aliases, altered dominants in 3-voice styles, and key names spelled with the fewer accidentals (C# minor, not Db minor).
+- `evals/check_toolchain.py` — 39 checks mapped to the 10 required scenarios (progression generation, Rhodes voicings, bassline harmonisation, identification, three reharmonisations under a melody constraint, plain-language explanation inputs, melody validation, MIDI output, ambiguity, no-MCP delivery).
 - `evals/evals.json` — 14 behaviour scenarios with assertions for grading Claude's actual responses (usable with the skill-creator eval loop). Assertions are typed `objective`, `subjective` or `subjective-listening`.
 
 **What tests can't prove.** Passing checks means the notes are what they claim to be, sit in sensible registers, move smoothly and fit the stated chords. Whether a progression is *moving*, a melody *singable*, or a voicing *right for your patch and mix* needs listening: import the generated MIDI, play it with your actual sounds, and judge. Treat the subjective-listening assertions as a checklist for that pass.

@@ -373,6 +373,12 @@ class Regressions(unittest.TestCase):
             r = self.run_mc("validate", p, "--role", "bass", "--strict", "--chords", "Ab/Bb")
             self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_scale_spelling_in_sharp_keys(self):
+        from theory_core import scale_notes
+        self.assertEqual([str(n) for n in scale_notes(*parse_key("D major pentatonic"))], "D E F# A B".split())
+        self.assertEqual([str(n) for n in scale_notes(*parse_key("A blues"))], "A C D Eb E G".split())
+        self.assertIn("F#3(66)", self.run_mc("scale", "E", "major").stdout.splitlines()[3])
+
 
 if __name__ == "__main__":
     unittest.main()

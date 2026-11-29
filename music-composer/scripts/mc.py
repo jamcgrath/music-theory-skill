@@ -60,9 +60,10 @@ def disp(sp: Spelled) -> str:
     return s
 
 
-def note_str(midi: int, ch: Chord | None = None) -> str:
-    sp = None
-    if ch is not None:
+def note_str(midi: int, ch: Chord | None = None, sp: Spelled | None = None) -> str:
+    if sp is not None and sp.pc != midi % 12:
+        sp = None
+    if sp is None and ch is not None:
         t = ch.tone_for_pc(midi % 12)
         if t is not None:
             sp = ch.spell(t)
@@ -401,7 +402,8 @@ def cmd_scale(a):
     r = {"scale": f"{root} {mode}", "notes": [str(n) for n in notes],
          "degrees": [DEGREE_NAMES[s] for s in steps], "midi": midi, "character": MODE_NOTES.get(mode, "")}
     lines = [conv_banner(), f"{root} {mode}: " + " ".join(disp(n) for n in notes),
-             "degrees: " + " ".join(r["degrees"]), "MIDI: " + " ".join(note_str(m) for m in midi)]
+             "degrees: " + " ".join(r["degrees"]),
+             "MIDI: " + " ".join(note_str(m, sp=n) for m, n in zip(midi, notes))]
     if r["character"]:
         lines.append("character: " + r["character"])
     emit(r, "\n".join(lines))

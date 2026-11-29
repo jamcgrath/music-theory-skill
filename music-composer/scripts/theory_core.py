@@ -904,8 +904,11 @@ def scale_notes(root: Spelled, mode: str) -> list[Spelled]:
     steps = MODES[mode]
     if len(steps) == 7:
         return [spell_degree(root, i + 1, s) for i, s in enumerate(steps)]
-    return [default_spelling((root.pc + s) % 12, prefer_flats=root.acc <= 0 and root.letter != "B")
-            for s in steps]
+    # pentatonic/blues/symmetric scales: spell each step as the degree it is in the parent scale
+    return [spell_degree(root, DEGREE_FOR_SEMIS[s], s) for s in steps]
+
+
+DEGREE_FOR_SEMIS = {0: 1, 1: 2, 2: 2, 3: 3, 4: 3, 5: 4, 6: 5, 7: 5, 8: 6, 9: 6, 10: 7, 11: 7}
 
 
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"]

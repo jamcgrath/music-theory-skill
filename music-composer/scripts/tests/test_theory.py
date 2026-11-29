@@ -362,6 +362,17 @@ class Regressions(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout)
             self.assertNotIn("pushed", r.stdout)
 
+    def test_slash_chord_with_outside_bass(self):
+        for style in STYLES:
+            prog = [parse_chord(s) for s in ("Ab/Bb", "F/G", "Ebmaj7/F")]
+            for ch, v in zip(prog, voice_progression(prog, style, include_root=True, bass_bottom=True)):
+                self.assertEqual(v[0] % 12, ch.bass.pc, (style, ch.name(), v))
+                self.assertTrue(check_voicing(ch, list(v))["ok"], (style, ch.name(), v))
+        with tempfile.TemporaryDirectory() as d:
+            p = self.write(d, "b.json", [{"pitch": 34, "start_time": 0, "duration": 4}])
+            r = self.run_mc("validate", p, "--role", "bass", "--strict", "--chords", "Ab/Bb")
+            self.assertEqual(r.returncode, 0, r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -161,6 +161,13 @@ class Chord:
                 return t
         return None
 
+    def label_for_pc(self, pc: int) -> str | None:
+        """Chord-tone label, or "bass" for a slash bass that isn't a chord tone (Ab/Bb's Bb)."""
+        t = self.tone_for_pc(pc)
+        if t is not None:
+            return t.label
+        return "bass" if self.bass and self.bass.pc == pc % 12 else None
+
     def spell(self, tone: Tone) -> Spelled:
         return spell_degree(self.root, tone.degree, tone.semis)
 
@@ -551,7 +558,9 @@ def check_voicing(ch: Chord, midis: list[int], bass: int | None = None, conventi
     present = set()
     for m in s:
         t = ch.tone_for_pc(m % 12)
-        if t is None:
+        if t is None and ch.label_for_pc(m % 12) == "bass":
+            roles.append({"midi": m, "name": midi_name(m, ch.bass, convention), "tone": "bass"})
+        elif t is None:
             extras.append(m)
             roles.append({"midi": m, "name": midi_name(m, None, convention), "tone": None})
         else:
@@ -665,7 +674,7 @@ def _shape_cost(ch: Chord, v: tuple[int, ...], style: dict, center: float, bass:
             cost += max(0, 5 - gaps[0]) * 0.5
         cost += sum(max(0, 3 - g) * 0.3 for g in gaps[: len(gaps) // 2 + 1])
         cost += sum(max(0, g - 12) * 0.5 for g in gaps)
-    labels = [ch.tone_for_pc(m % 12).label for m in v]
+    labels = [ch.label_for_pc(m % 12) for m in v]
     allow_b9 = any(lbl in ("b9", "#11", "b13", "#9") for lbl in labels) or ch.family == "diminished"
     for i in range(len(v)):
         for j in range(i + 1, len(v)):
@@ -685,8 +694,8 @@ def _shape_cost(ch: Chord, v: tuple[int, ...], style: dict, center: float, bass:
 
 
 def _root_over_maj7(ch: Chord, v: tuple[int, ...]) -> bool:
-    sevens = [m for m in v if ch.tone_for_pc(m % 12).label == "7"]
-    return any(m - s in (1, 13) for s in sevens for m in v if ch.tone_for_pc(m % 12).label == "1")
+    sevens = [m for m in v if ch.label_for_pc(m % 12) == "7"]
+    return any(m - s in (1, 13) for s in sevens for m in v if ch.label_for_pc(m % 12) == "1")
 
 
 def candidate_voicings(ch: Chord, style: dict, voices: int | None = None, include_root: bool | None = None,
@@ -700,11 +709,15 @@ def candidate_voicings(ch: Chord, style: dict, voices: int | None = None, includ
     if bass_bottom:
         include_root = True
         force_pcs = set(force_pcs or ()) | {ch.bass_pc}
-    tones = select_tones(ch, voices, include_root, style["double"], force_pcs)
+    extra_bass = bass_bottom and ch.tone_for_pc(ch.bass_pc) is None
+    # a slash bass outside the upper chord (Ab/Bb) takes one of the style's voices
+    tones = select_tones(ch, voices - 1 if extra_bass else voices, include_root, style["double"], force_pcs)
     options = []
     for t in tones:
         pc = (ch.root.pc + t.semis) % 12
         options.append([m for m in range(style["low"], style["high"] + 1) if m % 12 == pc])
+    if extra_bass:
+        options.append([m for m in range(style["low"], style["high"] + 1) if m % 12 == ch.bass_pc])
     cands = []
     for combo in itertools.product(*options):
         if len(set(combo)) != len(combo):

@@ -292,7 +292,7 @@ def cmd_voice(a):
         chk = check_voicing(ch, list(v), b, CONV)
         if not chk["ok"]:
             raise TheoryError(f"internal check failed for {ch.name()}: {chk}")
-        labels = [ch.tone_for_pc(m % 12).label for m in v]
+        labels = [ch.label_for_pc(m % 12) for m in v]
         # with --no-bass the lowest chord note *is* the bass, so the low-register warning doesn't apply
         warns = [w for w in chk["warnings"]
                  if not w.startswith("rootless") and not (a.no_bass and w.startswith("lowest chord note"))]
@@ -494,6 +494,8 @@ AVOID = {"major": {5: "11 (clashes with the 3rd)"}, "dominant": {5: "11 (clashes
 
 def classify(pitch: int, ch: Chord, role: str = "melody") -> tuple[str, str]:
     t = ch.tone_for_pc(pitch % 12)
+    if role == "bass" and t is None and ch.label_for_pc(pitch % 12) == "bass":
+        return "chord", "bass"  # the slash bass of Ab/Bb
     if t is not None and (role == "bass" or t.label in ("1", "3", "b3", "5", "b5", "#5", "b7", "7", "bb7", "6", "2", "4")):
         return "chord", t.label
     if t is not None:

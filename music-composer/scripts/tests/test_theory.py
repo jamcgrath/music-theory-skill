@@ -397,6 +397,17 @@ class Regressions(unittest.TestCase):
             self.assertEqual([t["channel"] for t in tracks], [0, 9])
             self.assertIn("drums", tracks[1]["name"])
 
+    def test_hits_must_sit_in_one_bar(self):
+        self.assertEqual(self.run_mc("voice", "Am9:8", "--hits", "0,4.5").returncode, 2)
+
+    def test_parser_aliases_and_families(self):
+        self.assertEqual(parse_chord("CMA7").pcs(), parse_chord("Cmaj7").pcs())
+        with self.assertRaisesRegex(TheoryError, "ambiguous"):
+            parse_chord("C2")
+        self.assertEqual(parse_chord("Cmaj7#5").family, "augmented")
+        row = analyze_progression([parse_chord(s) for s in ("Cmaj7", "G7#5", "Cmaj7")], parse_key("C major"))["chords"][1]
+        self.assertNotIn("harmonic minor", row["explanation"][0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -53,7 +53,7 @@ Run as `python3 ${CLAUDE_SKILL_DIR}/scripts/mc.py <command>` (add `--json` befor
 | Name a set of notes | `identify F1 Ab2 C3 Eb3 G3` or MIDI numbers; `--bass` for a separate bass note |
 | Is this voicing right? | `check Cm9 51 55 58 62 --bass 36` (exit 1 on mismatch) |
 | Voice a progression | `voice "Fm9 Bbm9 Eb13 Abmaj9" --style rhodes --bpm 172 --out clip.json --mid idea.mid` |
-| …with rhythm | `--hits 0,1.5,3 --hit-len 0.25` (stabs); `--top-line "C4 Db4 - Bb3"` (melody-led top voice — if a melody note is a tension, put it in the symbol first, e.g. A7b13 → A7#9b13) |
+| …with rhythm | `--hits 0,1.5,3 --hit-len 0.25` (stabs; positions within one bar, 0 ≤ h < 4); `--top-line "C4 Db4 - Bb3"` (melody-led top voice — if a melody note is a tension, put it in the symbol first, e.g. A7b13 → A7#9b13) |
 | Explain a progression | `analyze "Cmaj7 A7 Dm7 G7" --key "C major"` |
 | Scales, chords in a key | `scale D dorian`, `diatonic "F minor" --size 5`, `fit F Ab Bb C Eb` |
 | Chords for a bass note | `bass-options D --key "F major"` |

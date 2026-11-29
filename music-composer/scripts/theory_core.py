@@ -194,7 +194,7 @@ def normalise_suffix(q: str) -> str:
     q = q.replace("°7", "dim7").replace("°", "dim")
     q = re.sub(r"^o7", "dim7", q)
     q = re.sub(r"^o(?=$|\s)", "dim", q)
-    q = re.sub(r"^(?:MAJ|Maj|Ma|M)(?!in|i)", "maj", q)
+    q = re.sub(r"^(?:MAJ|MA|Maj|Ma|M)(?!in|i)", "maj", q)
     q = re.sub(r"M(?=7|9|11|13)", "maj", q)
     q = q.lower()
     q = q.replace("major", "maj").replace("minor", "m")
@@ -279,6 +279,8 @@ def parse_chord(symbol: str) -> Chord:
                 sixth = six_nine = True
             elif num in (7, 9, 11, 13) and ext is None:
                 ext = num
+            elif num == 2 and len(tokens) == 1:
+                raise TheoryError(f"{symbol!r} is ambiguous: write {root}add9 (keeps the 3rd) or {root}sus2")
             else:
                 raise TheoryError(f"Unexpected number {tok!r} in {symbol!r}")
 
@@ -377,7 +379,7 @@ def parse_chord(symbol: str) -> Chord:
         family = "minor-major" if "7" in labels else "minor"
     elif "b7" in labels:
         family = "dominant"
-    elif aug:
+    elif aug or "#5" in labels:
         family = "augmented"
     else:
         family = "major"
@@ -1028,14 +1030,17 @@ def analyze_progression(chords: list[Chord], key: tuple[Spelled, str] | None = N
                     str(ch.spell(ch.tone_for_pc(p))) for p in sorted(outside))
         else:
             explanations = []
-            if ch.family in ("dominant", "dominant-sus") or (ch.family == "major" and "b7" in {t.label for t in ch.tones}):
+            if ch.family in ("dominant", "dominant-sus"):
                 target = (ch.root.pc + 5) % 12
                 if target in scale:
                     resolves = nxt is not None and nxt.root.pc == target
                     tail = " — and it resolves there" if resolves else " (its resolution is avoided)"
-                    if target == tonic_pc:
+                    if target == tonic_pc and (ch.root.pc + 4) % 12 not in scale:
                         explanations.append("dominant of the home key with a raised leading tone "
                                             "(borrowed from harmonic minor)" + tail)
+                    elif target == tonic_pc:
+                        outside = ", ".join(str(ch.spell(ch.tone_for_pc(p))) for p in sorted(core - scale))
+                        explanations.append(f"dominant of the home key, altered (uses {outside})" + tail)
                     else:
                         explanations.append(f"secondary dominant: V7/{_target_numeral(target, tonic_pc, scale)}"
                                             + tail)

@@ -289,6 +289,9 @@ def cmd_voice(a):
                            warnings=vwarn, bass_bottom=a.no_bass, basses=basses)
     vel = a.velocity or STYLES[a.style]["vel"]
     hits = [float(x) for x in a.hits.split(",")] if a.hits else None
+    if hits and not all(0 <= h < 4 for h in hits):
+        raise TheoryError("--hits positions are beats within one 4/4 bar (0 <= h < 4); the pattern repeats "
+                          "every bar. Write longer patterns as clip JSON and validate them")
 
     rows, chord_notes, bass_notes, t = [], [], [], 0.0
     bass_label = " + your bassline" if a.bass_file else ("" if a.no_bass else " + bass")

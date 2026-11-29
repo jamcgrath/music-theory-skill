@@ -353,6 +353,15 @@ class Regressions(unittest.TestCase):
             a_nat = next(x for x in out["report"] if x.get("pitch") == 33)
             self.assertEqual(a_nat["label"], "natural 3")
 
+    def test_offbeat_stabs_are_not_pushes(self):
+        with tempfile.TemporaryDirectory() as d:
+            clip = os.path.join(d, "s.json")
+            self.run_mc("voice", "Am9 Dm9 Em9 Am9", "--style", "stab", "--hits", "0.5,1.5,2.5,3.5",
+                        "--hit-len", "0.25", "--out", clip)
+            r = self.run_mc("validate", clip, "--track", "0", "--chords", "Am9 Dm9 Em9 Am9")
+            self.assertEqual(r.returncode, 0, r.stdout)
+            self.assertNotIn("pushed", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

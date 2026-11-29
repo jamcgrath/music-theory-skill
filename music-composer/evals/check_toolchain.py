@@ -139,6 +139,8 @@ check(9, "CLI flags ambiguity", "Ambiguous" in r.stdout or "rootless" in r.stdou
 # 10. Works with no MCP: offline .mid delivery
 r = mc("voice", "Am9 Dm9 Em9 Am9", "--style", "stab", "--hits", "0.5,1.5,2.5,3.5", "--hit-len", "0.25",
        "--bpm", "124", "--mid", os.path.join(tmp, "stab.mid"))
+v = mc("validate", os.path.join(tmp, "stab-stab-chords.mid"), "--chords", "Am9 Dm9 Em9 Am9")
+check(10, "offbeat stabs validate against their chords", v.returncode == 0, v.stdout[-300:])
 files = [os.path.join(tmp, f) for f in ("stab-stab-chords.mid", "stab-bass.mid")]
 check(10, "per-part .mid files written", all(os.path.exists(f) for f in files), r.stderr)
 check(10, "valid SMF header", all(open(f, "rb").read(4) == b"MThd" for f in files if os.path.exists(f)))

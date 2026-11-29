@@ -520,13 +520,19 @@ def cmd_validate(a):
     tl = timeline(prog, length)
     loop_len = sum(b for _, b in prog)
 
-    def chord_at(t, allow_push=True):
+    def chord_at(t, end=None, allow_push=True):
+        # a note starting up to an 8th before a change is a push into the next chord only if it is
+        # still sounding at the change (end=None: always offer the push reading)
         for idx, (ch, s, e) in enumerate(tl):
             if s - 1e-6 <= t < e - 1e-6:
-                if allow_push and idx + 1 < len(tl) and e - t <= ANTICIPATION + 1e-6 and t > s + 1e-6:
+                if (allow_push and idx + 1 < len(tl) and e - t <= ANTICIPATION + 1e-6 and t > s + 1e-6
+                        and (end is None or end > e + 1e-6)):
                     return tl[idx + 1]
                 return ch, s, e
         return tl[-1]
+
+    def note_chord(n):
+        return chord_at(n["start_time"], n["start_time"] + n["duration"])
 
     lines, report, problems = [conv_banner(), f"role: {a.role}"], [], 0
     if a.role == "chords":
@@ -537,13 +543,20 @@ def cmd_validate(a):
             sounding = sorted({n["pitch"] for n in notes if n["start_time"] - 1e-6 <= o < n["start_time"] + n["duration"] - 1e-6})
             if not sounding:
                 continue
-            starts_here = any(abs(n["start_time"] - o) < 1e-6 for n in notes)
-            ch, cs, _ = chord_at(o, allow_push=starts_here)
+            starting = [n for n in notes if abs(n["start_time"] - o) < 1e-6]
+            here = chord_at(o, allow_push=False)
+            pushed_to = chord_at(o, allow_push=bool(starting))
+            readings = [here]
+            if pushed_to[1] != here[1]:
+                # held past the change: read it as a push first; short and ending before it: current chord first
+                crosses = max(n["start_time"] + n["duration"] for n in starting) > here[2] + 1e-6
+                readings = [pushed_to, here] if crosses else [here, pushed_to]
+            checked = [(c, check_voicing(c[0], sounding, None, CONV)) for c in readings]
+            (ch, cs, _), r = next((x for x in checked if x[1]["ok"]), checked[0])
             key = (ch.name(), cs, tuple(sounding))
             if key == prev_key:
                 continue
             prev_key = key
-            r = check_voicing(ch, sounding, None, CONV)
             pushed = o < cs - 1e-6
             report.append({"beat": o, "chord": ch.name(), "pushed": pushed, **r})
             if not r["ok"]:
@@ -565,7 +578,7 @@ def cmd_validate(a):
         n_notes = len(notes)
         loops = abs(length - round(length / loop_len) * loop_len) < 0.51 if loop_len else False
         for i, n in enumerate(notes):
-            ch, s, e = chord_at(n["start_time"])
+            ch, s, e = note_chord(n)
             kind, label = classify(n["pitch"], ch, a.role)
             if i + 1 < n_notes:
                 nxt, nxt_t = notes[i + 1], notes[i + 1]["start_time"]
@@ -578,7 +591,7 @@ def cmd_validate(a):
             if kind in movable and nxt is not None:
                 step_next = abs(nxt["pitch"] - n["pitch"]) in (1, 2)
                 step_prev = prv is not None and abs(n["pitch"] - prv["pitch"]) in (1, 2)
-                nk, _ = classify(nxt["pitch"], chord_at(nxt_t)[0], a.role)
+                nk, _ = classify(nxt["pitch"], chord_at(nxt_t, nxt_t + nxt["duration"])[0], a.role)
                 if step_next and nk in ("chord", "tension"):
                     kind = "passing" if step_prev else "approach"
             downbeat = abs(n["start_time"] - s) < 1e-3

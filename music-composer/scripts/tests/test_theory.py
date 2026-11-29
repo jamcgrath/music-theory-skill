@@ -379,6 +379,24 @@ class Regressions(unittest.TestCase):
         self.assertEqual([str(n) for n in scale_notes(*parse_key("A blues"))], "A C D Eb E G".split())
         self.assertIn("F#3(66)", self.run_mc("scale", "E", "major").stdout.splitlines()[3])
 
+    def test_multi_track_input_needs_a_track(self):
+        with tempfile.TemporaryDirectory() as d:
+            clip = os.path.join(d, "c.json")
+            self.run_mc("voice", "Fm9 Bbm9", "--out", clip)
+            r = self.run_mc("validate", clip, "--role", "melody", "--chords", "Fm9 Bbm9")
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("--track", r.stderr)
+            # a format-0 file: one track holding a keys note (channel 1) and a kick (channel 10)
+            events = bytes([0x00, 0x90, 60, 100, 0x00, 0x99, 36, 100, 0x83, 0x60, 0x80, 60, 0, 0x00, 0x89, 36, 0,
+                            0x00, 0xFF, 0x2F, 0x00])
+            mid = os.path.join(d, "f0.mid")
+            with open(mid, "wb") as f:
+                f.write(b"MThd" + (6).to_bytes(4, "big") + bytes([0, 0, 0, 1, 0x01, 0xE0])
+                        + b"MTrk" + len(events).to_bytes(4, "big") + events)
+            tracks = midi_io.read_midi(mid)["tracks"]
+            self.assertEqual([t["channel"] for t in tracks], [0, 9])
+            self.assertIn("drums", tracks[1]["name"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -137,7 +137,11 @@ def read_any(path: str) -> dict:
         return json.load(f)
 
 
-def pick_track(obj, track: str | None):
+def pick_track(obj, track: str | None, flag: str = "--track"):
+    if isinstance(obj, dict) and "tracks" in obj and track is None and len(obj["tracks"]) > 1:
+        # merging parts (chords + bass, or drums) would corrupt the analysis
+        names = [f"{i}: {t.get('name')}" for i, t in enumerate(obj["tracks"])]
+        raise TheoryError(f"the file has {len(names)} tracks ({', '.join(names)}); choose one with {flag}")
     if isinstance(obj, dict) and "tracks" in obj and track is not None:
         trs = obj["tracks"]
         if track.isdigit():
@@ -250,7 +254,7 @@ def cmd_check(a):
 
 
 def user_bass_per_chord(path: str, prog: list[tuple[Chord, float]], track: str | None) -> list[int | None]:
-    notes = load_notes(pick_track(read_any(path), track))
+    notes = load_notes(pick_track(read_any(path), track, "--bass-track"))
     out, t = [], 0.0
     for _, beats in prog:
         sounding = [n["pitch"] for n in notes if n["start_time"] - 1e-6 <= t < n["start_time"] + n["duration"] - 1e-6]

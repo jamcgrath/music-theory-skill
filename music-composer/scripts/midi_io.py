@@ -136,10 +136,13 @@ def read_midi(path: str) -> dict:
                 if stack:
                     on, vel = stack.pop(0)
                     notes.append({"pitch": d[0], "start_time": round(on / ppq, 6),
-                                  "duration": round((tick - on) / ppq, 6), "velocity": vel, "mute": False})
+                                  "duration": round((tick - on) / ppq, 6), "velocity": vel, "mute": False,
+                                  "channel": ch})
         i = end
-        if notes or name:
-            notes.sort(key=lambda n: (n["start_time"], n["pitch"]))
-            tracks.append({"name": name or f"Track {len(tracks) + 1}", "notes": notes})
-    tracks = [t for t in tracks if t["notes"]]
+        notes.sort(key=lambda n: (n["start_time"], n["pitch"]))
+        channels = sorted({n["channel"] for n in notes})
+        base = name or f"Track {len(tracks) + 1}"
+        for c in channels:  # one track per channel, so a format-0 file's drums (channel 10) stay separate
+            label = base if len(channels) == 1 else f"{base} ch{c + 1}" + (" (drums)" if c == 9 else "")
+            tracks.append({"name": label, "channel": c, "notes": [n for n in notes if n["channel"] == c]})
     return {"bpm": bpm, "time_signature": ts, "format": fmt, "tracks": tracks}

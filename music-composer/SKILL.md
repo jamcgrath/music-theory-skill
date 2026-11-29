@@ -57,8 +57,8 @@ Run as `python3 ${CLAUDE_SKILL_DIR}/scripts/mc.py <command>` (add `--json` befor
 | Explain a progression | `analyze "Cmaj7 A7 Dm7 G7" --key "C major"` |
 | Scales, chords in a key | `scale D dorian`, `diatonic "F minor" --size 5`, `fit F Ab Bb C Eb` |
 | Chords for a bass note | `bass-options D --key "F major"` |
-| Analyse an existing clip | `notes clip.json` (MCP JSON, clip JSON or .mid; `--window 4` for monophonic parts) |
-| Check a written part | `validate part.json --chords "…" --role chords|bass|melody` (held notes and pushed chords are handled) |
+| Analyse an existing clip | `notes clip.json` (MCP JSON, clip JSON or .mid; `--window 4` for monophonic parts; `--track N` when the file has several parts) |
+| Check a written part | `validate part.json --chords "…" --role chords|bass|melody` (held notes and pushed chords are handled; `--track N` for multi-part files) |
 | Voice over the user's bassline | `voice "…" --bass-file bass.json` (uses their bass, spaces chords above it) |
 | MIDI files | `midi-read in.mid --out clip.json`, `midi-write clip.json out.mid --split` |
 

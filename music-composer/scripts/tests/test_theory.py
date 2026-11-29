@@ -408,6 +408,13 @@ class Regressions(unittest.TestCase):
         row = analyze_progression([parse_chord(s) for s in ("Cmaj7", "G7#5", "Cmaj7")], parse_key("C major"))["chords"][1]
         self.assertNotIn("harmonic minor", row["explanation"][0])
 
+    def test_alt_chords_keep_a_tension_in_small_styles(self):
+        prog = [parse_chord("C7alt"), parse_chord("G7alt")]
+        for style in STYLES:
+            for kw in ({}, {"include_root": True, "bass_bottom": True}):
+                for ch, v in zip(prog, voice_progression(prog, style, **kw)):
+                    self.assertTrue(check_voicing(ch, list(v))["ok"], (style, kw, ch.name(), v))
+
 
 if __name__ == "__main__":
     unittest.main()

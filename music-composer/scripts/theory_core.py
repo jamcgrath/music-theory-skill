@@ -639,7 +639,8 @@ def select_tones(ch: Chord, voices: int, include_root: bool, allow_double: bool,
     pool = [t for t in ch.tones if prio(t) < 3 and not (t.label == "3" and t.role == "optional" and "11" in labels)]
     ranked = sorted(pool, key=lambda t: (prio(t), t.semis))
     required = [t for t in ranked if prio(t) <= 0]
-    n = max(voices, len(required))
+    # an alt chord needs one altered tension too; it ranks right after the required tones
+    n = max(voices, len(required) + (1 if any(t.role == "alt" for t in ranked) else 0))
     chosen = ranked[:n]
     if ch.family == "power":
         chosen = ranked
@@ -648,7 +649,10 @@ def select_tones(ch: Chord, voices: int, include_root: bool, allow_double: bool,
         if t is not None and t not in chosen:
             if len(chosen) >= voices:
                 # make room by dropping the least important non-required tone
+                alts = [x for x in chosen if x.role == "alt"]
                 for drop in reversed(chosen):
+                    if drop.role == "alt" and len(alts) == 1:
+                        continue  # keep the chord's only altered tension
                     if prio(drop) > 0 and (drop.semis % 12) not in (force_pcs or ()):
                         chosen.remove(drop)
                         break

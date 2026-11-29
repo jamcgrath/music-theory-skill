@@ -917,6 +917,13 @@ def scale_notes(root: Spelled, mode: str) -> list[Spelled]:
 DEGREE_FOR_SEMIS = {0: 1, 1: 2, 2: 2, 3: 3, 4: 3, 5: 4, 6: 5, 7: 5, 8: 6, 9: 6, 10: 7, 11: 7}
 
 
+def key_tonic(tonic_pc: int, mode: str) -> Spelled:
+    """The tonic spelling whose scale needs fewer accidentals: C# minor, not Db minor; ties go flat."""
+    flat, sharp = default_spelling(tonic_pc, True), default_spelling(tonic_pc, False)
+    cost = {sp: sum(abs(n.acc) for n in scale_notes(sp, mode)) for sp in (flat, sharp)}
+    return sharp if cost[sharp] < cost[flat] else flat
+
+
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"]
 MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11]
 
@@ -998,7 +1005,7 @@ def guess_keys(chords: list[Chord], limit: int = 3) -> list[dict]:
                     bonus += 0.05
             if mode in ("dorian", "mixolydian"):
                 bonus -= 0.06
-            out.append({"key": f"{default_spelling(tonic, True)} {mode}", "fit": round(fit + bonus, 3),
+            out.append({"key": f"{key_tonic(tonic, mode)} {mode}", "fit": round(fit + bonus, 3),
                         "tonic_pc": tonic, "mode": mode})
     out.sort(key=lambda d: -d["fit"])
     return out[:limit]
@@ -1008,7 +1015,7 @@ def analyze_progression(chords: list[Chord], key: tuple[Spelled, str] | None = N
     guesses = guess_keys(chords)
     if key is None:
         tonic_pc, mode = guesses[0]["tonic_pc"], guesses[0]["mode"]
-        tonic_sp = default_spelling(tonic_pc, True)
+        tonic_sp = key_tonic(tonic_pc, mode)
     else:
         tonic_sp, mode = key
         tonic_pc = tonic_sp.pc
@@ -1107,7 +1114,7 @@ def fit_scales(pcs: set[int], limit: int = 12) -> list[dict]:
         for tonic in range(12):
             scale = {(tonic + s) % 12 for s in MODES[mode]}
             if pcs <= scale:
-                out.append({"scale": f"{default_spelling(tonic)} {mode}", "unused": len(scale - pcs),
+                out.append({"scale": f"{key_tonic(tonic, mode)} {mode}", "unused": len(scale - pcs),
                             "rank": pref.index(mode)})
     out.sort(key=lambda d: (d["unused"], d["rank"]))
     return out[:limit]
@@ -1147,8 +1154,8 @@ def detect_key(notes: list[dict], limit: int = 3) -> list[dict]:
     out = []
     for tonic in range(12):
         rot = hist[tonic:] + hist[:tonic]
-        out.append({"key": f"{default_spelling(tonic)} major", "r": round(_corr(rot, KK_MAJOR), 3)})
-        out.append({"key": f"{default_spelling(tonic)} minor", "r": round(_corr(rot, KK_MINOR), 3)})
+        out.append({"key": f"{key_tonic(tonic, 'major')} major", "r": round(_corr(rot, KK_MAJOR), 3)})
+        out.append({"key": f"{key_tonic(tonic, 'minor')} minor", "r": round(_corr(rot, KK_MINOR), 3)})
     out.sort(key=lambda d: -d["r"])
     return out[:limit]
 

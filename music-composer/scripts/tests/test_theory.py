@@ -415,6 +415,12 @@ class Regressions(unittest.TestCase):
                 for ch, v in zip(prog, voice_progression(prog, style, **kw)):
                     self.assertTrue(check_voicing(ch, list(v))["ok"], (style, kw, ch.name(), v))
 
+    def test_key_names_use_the_simpler_spelling(self):
+        an = analyze_progression([parse_chord(s) for s in "C#m7 Amaj7 E B7".split()])
+        self.assertEqual(an["key"], "C# minor")
+        self.assertEqual(analyze_progression([parse_chord(s) for s in "Fm9 Bbm9 Eb13 Abmaj9".split()])["key"],
+                         "Ab major")
+
 
 if __name__ == "__main__":
     unittest.main()
